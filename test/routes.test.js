@@ -26,7 +26,7 @@ test('login, CORS and trailing slashes', async () => {
     assert.equal(r.status, 200);
     assert.equal(r.headers.get('content-type'), 'text/plain; charset=UTF-8');
     assert.equal(r.headers.get('access-control-allow-origin'), '*');
-    assert.equal(await r.text(), 'katyaritm');
+    assert.equal(await r.text(), 'asmat1k');
   }
 });
 test('sample returns executable function with the requested this', async () => {
@@ -104,11 +104,11 @@ test('WordPress serves HTML and exactly one published post with ID 1', { skip: !
   });
   assert.equal(home.status, 200);
   assert.match(home.headers['content-type'], /text\/html/);
-  assert.match(home.body, /katyaritm/);
+  assert.match(home.body, /asmat1k/);
   const r = await fetch(base + '/wordpress/wp-json/wp/v2/posts');
   assert.equal(r.status, 200);
   const posts = await r.json();
   assert.equal(posts.length, 1);
   assert.equal(posts[0].id, 1);
-  assert.equal(posts[0].title.rendered, 'katyaritm');
+  assert.equal(posts[0].title.rendered, 'asmat1k');
 });

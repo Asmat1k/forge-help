@@ -1,6 +1,6 @@
 export default (express, bodyParser, createReadStream, crypto, http) => {
   const app = express();
-  const login = 'katyaritm';
+  const login = 'asmat1k';
   const text = (res, value, status = 200) => {
     res.status(status).set('Content-Type', 'text/plain; charset=UTF-8').end(value);
   };

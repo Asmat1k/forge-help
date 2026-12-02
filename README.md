@@ -1,4 +1,4 @@
-# WebServer — katyaritm
+# WebServer — asmat1k
 
 Учебный сервер Express. Маршруты работают с завершающим `/` и без него.
 
@@ -29,7 +29,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Откройте http://localhost:3000/wordpress/. При первой установке создаётся пост ID 1 с заголовком `katyaritm`; пост опубликован. В новой установке WordPress это единственный пост типа post. Существующие данные при повторном запуске сохраняются. Администратор: `katyaritm`, пароль из `WP_ADMIN_PASSWORD`. Проверка API: http://localhost:3000/wordpress/wp-json/wp/v2/posts/1.
+Откройте http://localhost:3000/wordpress/. При первой установке создаётся пост ID 1 с заголовком `asmat1k`; пост опубликован. В новой установке WordPress это единственный пост типа post. Существующие данные при повторном запуске сохраняются. Администратор: `asmat1k`, пароль из `WP_ADMIN_PASSWORD`. Проверка API: http://localhost:3000/wordpress/wp-json/wp/v2/posts/1.
 
 ## Публикация по HTTPS
 

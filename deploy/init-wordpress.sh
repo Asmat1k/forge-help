@@ -2,10 +2,10 @@
 set -eu
 until [ -f /var/www/html/wordpress/wp-config.php ]; do sleep 2; done
 if ! wp core is-installed; then
-  wp core install --url="$PUBLIC_URL/wordpress" --title=katyaritm \
-    --admin_user=katyaritm --admin_password="$WP_ADMIN_PASSWORD" \
+  wp core install --url="$PUBLIC_URL/wordpress" --title=asmat1k \
+    --admin_user=asmat1k --admin_password="$WP_ADMIN_PASSWORD" \
     --admin_email=admin@example.com --skip-email
-  wp post update 1 --post_title=katyaritm --post_status=publish
+  wp post update 1 --post_title=asmat1k --post_status=publish
   wp rewrite structure '/%postname%/' --hard
 fi
 # Существующий сайт не очищается при перезапуске.

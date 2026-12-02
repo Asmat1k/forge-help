@@ -7,7 +7,7 @@ import forge from 'node-forge';
 export const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
-const LOGIN = 'katyaritm';
+const LOGIN = 'asmat1k';
 
 // ---------- CORS для всех маршрутов (идёт первым) ----------
 app.use((req, res, next) => {

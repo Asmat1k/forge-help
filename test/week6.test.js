@@ -34,10 +34,10 @@ test('week6 login and catch-all cover all requested methods', async () => {
     const r = await fetch(base + '/unknown/', { method });
     assert.equal(r.status, 200);
     cors(r);
-    assert.equal(await r.text(), 'katyaritm');
+    assert.equal(await r.text(), 'asmat1k');
   }
   const r = await fetch(base + '/login/');
-  assert.equal(await r.text(), 'katyaritm');
+  assert.equal(await r.text(), 'asmat1k');
   assert.equal(r.headers.get('content-type'), 'text/plain; charset=UTF-8');
 });
 test('week6 code returns exact current app.js', async () => {
