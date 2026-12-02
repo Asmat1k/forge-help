@@ -1,69 +1,13 @@
 services:
   week6:
-    build: ./week6
-    restart: unless-stopped
-  app:
     build: .
-    init: true
-    environment:
-      WP_URL: http://wordpress/wordpress
     ports:
       - "127.0.0.1:3000:3000"
-    depends_on:
-      wp-init:
-        condition: service_completed_successfully
     restart: unless-stopped
-  db:
-    image: mariadb:11.4
-    environment:
-      MARIADB_DATABASE: wordpress
-      MARIADB_USER: wordpress
-      MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
-    volumes:
-      - db:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 5s
-      retries: 30
-    restart: unless-stopped
-  wordpress:
-    image: wordpress:php8.3-apache
-    working_dir: /var/www/html/wordpress
-    environment: &wp-env
-      WORDPRESS_DB_HOST: db
-      WORDPRESS_DB_USER: wordpress
-      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
-      WORDPRESS_DB_NAME: wordpress
-      WORDPRESS_CONFIG_EXTRA: |
-        define('WP_HOME', '${PUBLIC_URL:-http://localhost:3000}/wordpress');
-        define('WP_SITEURL', '${PUBLIC_URL:-http://localhost:3000}/wordpress');
-        if (isset($$_SERVER['HTTP_X_FORWARDED_PROTO']) && $$_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') $$_SERVER['HTTPS'] = 'on';
-    volumes:
-      - wordpress:/var/www/html/wordpress
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
-  wp-init:
-    image: wordpress:cli-php8.3
-    working_dir: /var/www/html/wordpress
-    user: "33:33"
-    environment:
-      <<: *wp-env
-      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
-      WP_ADMIN_PASSWORD: ${WP_ADMIN_PASSWORD:?Set WP_ADMIN_PASSWORD in .env}
-    volumes:
-      - wordpress:/var/www/html/wordpress
-      - ./deploy/init-wordpress.sh:/init-wordpress.sh:ro
-    entrypoint: ["sh", "/init-wordpress.sh"]
-    depends_on:
-      - wordpress
   caddy:
     image: caddy:2
     profiles: [https]
     environment:
-      DOMAIN: ${DOMAIN:-localhost}
       WEEK6_DOMAIN: ${WEEK6_DOMAIN:-week6.localhost}
     ports:
       - "80:80"
@@ -74,11 +18,8 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - app
       - week6
     restart: unless-stopped
 volumes:
-  db:
-  wordpress:
   caddy_data:
   caddy_config:

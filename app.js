@@ -26,7 +26,8 @@ export default (express, bodyParser, createReadStream, crypto, http) => {
   app.get('/login/', (req, res) => text(res, login));
   app.get('/code/', (req, res) => {
     res.set('Content-Type', 'text/plain; charset=UTF-8');
-    const source = createReadStream(new URL(import.meta.url));
+    const path = decodeURIComponent(import.meta.url.substring(process.platform === 'win32' ? 8 : 7));
+    const source = createReadStream(path);
     source.on('error', () => {
       if (res.headersSent) res.destroy();
       else text(res, 'Source unavailable', 500);

@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import express from 'express';
 import bodyParser from 'body-parser';
-import initialize from '../week6/app.js';
+import initialize from '../app.js';
 
 let server, fixture, base, addr;
 const methods = 'GET,POST,PUT,PATCH,OPTIONS,DELETE';
@@ -44,14 +44,14 @@ test('week6 code returns exact current app.js', async () => {
   const r = await fetch(base + '/code/');
   assert.equal(r.status, 200);
   cors(r);
-  assert.equal(await r.text(), await readFile(new URL('../week6/app.js', import.meta.url), 'utf8'));
+  assert.equal(await r.text(), await readFile(new URL('../app.js', import.meta.url), 'utf8'));
 });
 test('week6 code works from a directory with spaces and Unicode', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'week6 исходник '));
   let relocatedServer;
   try {
     const sourceURL = pathToFileURL(join(directory, 'app.mjs'));
-    await copyFile(new URL('../week6/app.js', import.meta.url), sourceURL);
+    await copyFile(new URL('../app.js', import.meta.url), sourceURL);
     const { default: relocatedInitialize } = await import(sourceURL.href);
     relocatedServer = relocatedInitialize(express, bodyParser, createReadStream, crypto, http).listen(0, '127.0.0.1');
     await once(relocatedServer, 'listening');
