@@ -1,0 +1,7 @@
+{$DOMAIN} {
+    reverse_proxy app:3000
+}
+
+{$WEEK6_DOMAIN} {
+    reverse_proxy week6:3000
+}

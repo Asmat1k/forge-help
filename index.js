@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import zlib from 'zlib';
 import forge from 'node-forge';
 
-const app = express();
+export const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 const LOGIN = 'katyaritm';
@@ -39,7 +39,7 @@ app.all('/result4', express.text({ type: () => true }), (req, res) => {
 if (process.env.WP_URL) {
   try {
     const { createProxyMiddleware } = await import('http-proxy-middleware');
-    app.use('/wordpress', createProxyMiddleware({ target: process.env.WP_URL, changeOrigin: true }));
+    app.use('/wordpress', createProxyMiddleware({ target: process.env.WP_URL, changeOrigin: false, xfwd: true }));
     console.log('WordPress proxy -> ' + process.env.WP_URL);
   } catch (e) {
     console.error('WordPress proxy disabled:', e.message);
@@ -52,7 +52,7 @@ if (process.env.WP_URL) {
 
 // ---------- Общие парсеры тела (для /insert/ и прочих) ----------
 app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+app.use(express.json({ strict: false }));
 
 // Отдаёт текст ровно с "text/plain; charset=UTF-8" (Express сам переписал бы в utf-8)
 function sendText(res, text, type = 'text/plain; charset=UTF-8') {
@@ -110,7 +110,10 @@ app.get('/hour', (req, res) => {
 // ---------- /insert/ (MongoDB) ----------
 app.post('/insert', async (req, res) => {
   const { login, password, URL } = req.body || {};
-  if (!URL) { res.status(400); return sendText(res, 'no URL'); }
+  if (typeof URL !== 'string' || !/^mongodb(?:\+srv)?:\/\//.test(URL) ||
+      typeof login !== 'string' || typeof password !== 'string') {
+    res.status(400); return sendText(res, 'login, password and MongoDB URL are required');
+  }
   let conn;
   try {
     const mongoose = (await import('mongoose')).default; // загружается только здесь
@@ -141,7 +144,12 @@ app.post('/render', async (req, res) => {
     if (typeof data === 'string') data = JSON.parse(data);
     const { random2, random3 } = data || {};
     const pug = (await import('pug')).default;
-    const tpl = await (await fetch(addr)).text();
+    if (typeof addr !== 'string' || !/^https?:\/\//.test(addr)) {
+      res.status(400); return sendText(res, 'addr must be an HTTP(S) URL');
+    }
+    const response = await fetch(addr, { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error('Template returned HTTP ' + response.status);
+    const tpl = await response.text();
     const html = pug.render(tpl, { random2, random3 });
     sendText(res, html, 'text/html; charset=UTF-8');
   } catch (e) {
@@ -151,7 +159,7 @@ app.post('/render', async (req, res) => {
 });
 
 // ---------- Неделя 9: /test/ — щёлкнуть по #bt и прочитать #inp ----------
-async function clickWithPuppeteer(url) {
+export async function clickWithPuppeteer(url) {
   const puppeteer = (await import('puppeteer')).default;
   const browser = await puppeteer.launch({
     headless: true,
@@ -161,12 +169,13 @@ async function clickWithPuppeteer(url) {
     const page = await browser.newPage();
     await page.goto(url, { waitUntil: 'networkidle2', timeout: 20000 });
     await page.waitForSelector('#bt', { timeout: 10000 });
+    await page.waitForSelector('#inp', { timeout: 10000 });
     const before = await page.$eval('#inp', el => el.value);
     await page.click('#bt');
     await page.waitForFunction(
       prev => { const v = document.querySelector('#inp').value; return v !== '' && v !== prev; },
       { timeout: 10000 }, before
-    ).catch(() => {});
+    );
     return await page.$eval('#inp', el => el.value);
   } finally {
     await browser.close();
@@ -182,13 +191,16 @@ async function clickWithJsdom(url) {
     virtualConsole: new VirtualConsole()
   });
   const win = dom.window;
-  if (!win.fetch) win.fetch = fetch; // jsdom не умеет fetch
+  if (!win.fetch) win.fetch = (input, options) => fetch(new URL(input, url), options); // jsdom не умеет fetch
   await new Promise(r => {
     if (win.document.readyState === 'complete') r();
     else win.addEventListener('load', r);
     setTimeout(r, 5000);
   });
   const inp = win.document.getElementById('inp');
+  if (!inp || !win.document.getElementById('bt')) {
+    win.close(); throw new Error('Page must contain #bt and #inp');
+  }
   const before = inp.value;
   win.document.getElementById('bt').click();
   for (let i = 0; i < 50 && (inp.value === '' || inp.value === before); i++) {
@@ -196,12 +208,15 @@ async function clickWithJsdom(url) {
   }
   const value = inp.value;
   win.close();
+  if (value === '' || value === before) throw new Error('Input did not change after click');
   return value;
 }
 
 app.get('/test', async (req, res) => {
   const url = req.query.URL;
-  if (!url) { res.status(400); return sendText(res, 'no URL'); }
+  if (typeof url !== 'string' || !/^https?:\/\//.test(url)) {
+    res.status(400); return sendText(res, 'URL must be an HTTP(S) URL');
+  }
   try {
     sendText(res, String(await clickWithPuppeteer(url)));
   } catch (e) {
@@ -276,9 +291,14 @@ app.post('/decypher', upload.any(), (req, res) => {
   }
 });
 
-// Страховка: необработанная ошибка не должна ронять весь сервер
-process.on('unhandledRejection', e => console.error('unhandledRejection:', e && e.message));
-process.on('uncaughtException', e => console.error('uncaughtException:', e && e.message));
+// Ошибки парсинга запроса также возвращаются как текст.
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  res.status(error.status || 500);
+  sendText(res, error.status === 400 ? 'Invalid request body' : 'Internal server error');
+});
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, '0.0.0.0', () => console.log('Listening on ' + PORT));
+if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, '0.0.0.0', () => console.log('Listening on ' + PORT));
+}
