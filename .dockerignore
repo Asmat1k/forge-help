@@ -1,6 +1,0 @@
-node_modules
-.cache
-.git
-.env
-.DS_Store
-test
